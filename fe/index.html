@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitor kapacity garáže</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f9; padding: 50px; }
+        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); display: inline-block; }
+        .counter { font-size: 48px; font-weight: bold; color: #2c3e50; margin: 20px 0; }
+        .status { font-size: 20px; color: #27ae60; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Aktuální kapacita garáže</h2>
+        <div class="counter" id="free-spaces">--</div>
+        <div class="status" id="status-text">Načítám data...</div>
+    </div>
+
+    <script>
+        const API_URL = "https://94eu0jkooc.execute-api.eu-north-1.amazonaws.com/default/qr-authorization-service";
+
+	async function updateCapacity() {
+	    try {
+		const response = await fetch(API_URL);
+		const rawData = await response.json();
+		
+		console.log("Raw data z API:", rawData);
+		
+		let data = rawData;
+		if (rawData.body && typeof rawData.body === 'string') {
+		    data = JSON.parse(rawData.body);
+		}
+		
+		console.log("Parsovaná data:", data);
+		
+		if (data.free !== undefined && data.max !== undefined) {
+		    document.getElementById('free-spaces').innerText = `${data.free} / ${data.max}`;
+		    document.getElementById('status-text').innerText = `Obsazená místa: ${data.occupied}`;
+		} else if (data.error) {
+		    document.getElementById('status-text').innerText = `Chyba z AWS: ${data.error}`;
+		} else {
+		    document.getElementById('status-text').innerText = "Odpověď neobsahuje správná data";
+		}
+	    } catch (error) {
+		document.getElementById('status-text').innerText = "Chyba při komunikaci s API Gateway";
+		console.error(error);
+	    }
+	}
+
+        updateCapacity();
+        setInterval(updateCapacity, 5000);
+    </script>
+</body>
+</html>
