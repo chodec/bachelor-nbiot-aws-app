@@ -1,57 +1,91 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="cs">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitor kapacity garáže</title>
-    <style>
-        body { font-family: Arial, sans-serif; text-align: center; background: #f4f4f9; padding: 50px; }
-        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); display: inline-block; }
-        .counter { font-size: 48px; font-weight: bold; color: #2c3e50; margin: 20px 0; }
-        .status { font-size: 20px; color: #27ae60; }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f9f7">
+<title>Parkování Pardubice | Testovací garáž</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#202622;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#f8f9f7}
+main{max-width:880px;padding:clamp(110px,15vw,180px) 32px 90px;margin:0 auto}
+.eyebrow{font-size:13px;color:#667168;font-weight:600;letter-spacing:.035em;text-transform:uppercase;margin:0 0 14px}
+h1{font-size:clamp(30px,5vw,46px);font-weight:620;letter-spacing:-.055em;line-height:1.12;margin:0}
+.description{color:#68716a;font-size:16px;margin:16px 0 0}
+.availability{margin-top:54px;padding:40px 0 42px;border-block:1px solid #e2e7e1}
+.availability-label{color:#626c64;font-size:15px}
+.count-line{display:flex;align-items:baseline;gap:18px;margin-top:12px}
+.count{font-size:clamp(100px,20vw,168px);font-weight:610;line-height:.98;letter-spacing:-.095em;color:#25643d;font-variant-numeric:tabular-nums}
+.count-unit{font-size:clamp(18px,3vw,24px);color:#526055;font-weight:450}
+.status{display:inline-flex;align-items:center;gap:9px;margin-top:30px;color:#25643d;font-size:14px;font-weight:550}
+.status:before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.status.full,.status.error{color:#a44c30}
+.details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;padding-top:32px}
+.detail-label{color:#758077;font-size:13px;margin:0 0 9px}
+.detail-value{font-size:27px;font-weight:570;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.meter{height:5px;background:#e5eae4;border-radius:99px;overflow:hidden;margin-top:34px}
+.meter-fill{width:0;height:100%;background:#648e70;transition:width .35s ease}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:15px;font-size:12px;color:#7a837b}
+@media(max-width:540px){main{padding:110px 22px 65px}.availability{margin-top:42px;padding:34px 0}.count-line{gap:12px}.count{font-size:clamp(90px,27vw,130px)}.details{gap:14px}}
+@media(prefers-reduced-motion:reduce){.meter-fill{transition:none}}
+</style>
 </head>
 <body>
-
-    <div class="card">
-        <h2>Aktuální kapacita garáže</h2>
-        <div class="counter" id="free-spaces">--</div>
-        <div class="status" id="status-text">Načítám data...</div>
-    </div>
-
-    <script>
-        const API_URL = "https://94eu0jkooc.execute-api.eu-north-1.amazonaws.com/default/qr-authorization-service";
-
-	async function updateCapacity() {
-	    try {
-		const response = await fetch(API_URL);
-		const rawData = await response.json();
-		
-		console.log("Raw data z API:", rawData);
-		
-		let data = rawData;
-		if (rawData.body && typeof rawData.body === 'string') {
-		    data = JSON.parse(rawData.body);
-		}
-		
-		console.log("Parsovaná data:", data);
-		
-		if (data.free !== undefined && data.max !== undefined) {
-		    document.getElementById('free-spaces').innerText = `${data.free} / ${data.max}`;
-		    document.getElementById('status-text').innerText = `Obsazená místa: ${data.occupied}`;
-		} else if (data.error) {
-		    document.getElementById('status-text').innerText = `Chyba z AWS: ${data.error}`;
-		} else {
-		    document.getElementById('status-text').innerText = "Odpověď neobsahuje správná data";
-		}
-	    } catch (error) {
-		document.getElementById('status-text').innerText = "Chyba při komunikaci s API Gateway";
-		console.error(error);
-	    }
-	}
-
-        updateCapacity();
-        setInterval(updateCapacity, 5000);
-    </script>
+<main>
+<p class="eyebrow">Pardubice · Testovací garáž</p>
+<h1>Parkování Pardubice</h1>
+<p class="description">Aktuální dostupnost parkovacích míst.</p>
+<section class="availability" aria-label="Dostupnost parkování">
+<div class="availability-label">Volná parkovací místa</div>
+<div class="count-line"><span class="count" id="free-spaces" aria-live="polite">–</span><span class="count-unit" id="count-unit">míst</span></div>
+<div class="status" id="status-text" role="status">Načítání údajů…</div>
+</section>
+<section class="details" aria-label="Kapacita garáže">
+<div><p class="detail-label">Celková kapacita</p><div class="detail-value" id="total-spaces">–</div></div>
+<div><p class="detail-label">Obsazená místa</p><div class="detail-value" id="occupied-spaces">–</div></div>
+</section>
+<div class="meter" role="progressbar" aria-label="Obsazenost garáže" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="occupancy-meter"><div class="meter-fill" id="occupancy-fill"></div></div>
+<div class="meta"><span id="updated-at">Čeká se na data</span><span>Automatická aktualizace každých 5 sekund</span></div>
+</main>
+<script>
+const API_URL="https://94eu0jkooc.execute-api.eu-north-1.amazonaws.com/default/qr-authorization-service";
+const $=id=>document.getElementById(id);
+let pending=false;
+function spacesLabel(n){return n===1?"volné místo":n>=2&&n<=4?"volná místa":"volných míst"}
+function unavailable(){
+$("free-spaces").textContent="–";$("count-unit").textContent="míst";
+$("total-spaces").textContent="–";$("occupied-spaces").textContent="–";
+$("status-text").textContent="Údaje nejsou momentálně dostupné";
+$("status-text").className="status error";
+$("updated-at").textContent="Poslední aktualizace se nezdařila";
+$("occupancy-meter").setAttribute("aria-valuenow","0");
+$("occupancy-fill").style.width="0%";
+}
+async function updateCapacity(){
+if(pending)return;
+pending=true;
+try{
+const response=await fetch(API_URL,{cache:"no-store"});
+if(!response.ok)throw new Error(`HTTP ${response.status}`);
+const raw=await response.json();
+const data=typeof raw.body==="string"?JSON.parse(raw.body):raw;
+const free=Number(data.free),max=Number(data.max),occupied=Number(data.occupied);
+if(![free,max,occupied].every(Number.isInteger)||max<=0||free<0||occupied<0||free+occupied!==max)throw new Error("Invalid capacity response");
+$("free-spaces").textContent=String(free);
+$("count-unit").textContent=spacesLabel(free);
+$("total-spaces").textContent=String(max);
+$("occupied-spaces").textContent=String(occupied);
+$("status-text").textContent=free===0?"Garáž je momentálně obsazená":"Parkování je dostupné";
+$("status-text").className=free===0?"status full":"status";
+const percentage=Math.round(occupied/max*100);
+$("occupancy-meter").setAttribute("aria-valuenow",String(percentage));
+$("occupancy-fill").style.width=`${percentage}%`;
+$("updated-at").textContent=`Aktualizováno v ${new Intl.DateTimeFormat("cs-CZ",{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}`;
+}catch(error){console.error("Capacity update failed:",error);unavailable()}
+finally{pending=false}
+}
+updateCapacity();setInterval(updateCapacity,5000);
+</script>
 </body>
 </html>
